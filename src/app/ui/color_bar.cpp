@@ -24,6 +24,7 @@
 #include "app/cmd/set_transparent_color.h"
 #include "app/cmd_sequence.h"
 #include "app/color.h"
+#include "app/color_utils.h"
 #include "app/commands/command.h"
 #include "app/commands/commands.h"
 #include "app/commands/params.h"
@@ -401,20 +402,45 @@ app::Color ColorBar::getBgColor() const
   return m_bgColor.getColor();
 }
 
-void ColorBar::setFgColor(const app::Color& color)
+namespace {
+
+// Returns true if the given color can be snapped to the Amiga OCS
+// 12-bit color space (i.e. it has RGB components to quantize).
+bool canQuantizeToOcs(const app::Color& color)
+{
+  switch (color.getType()) {
+    case app::Color::RgbType:
+    case app::Color::HsvType:
+    case app::Color::HslType:
+    case app::Color::GrayType: return true;
+    default:                   return false;
+  }
+}
+
+} // anonymous namespace
+
+void ColorBar::setFgColor(const app::Color& _color)
 {
   if (m_fromFgButton)
     return;
+
+  app::Color color = _color;
+  if (color_utils::is_ocs_mode() && canQuantizeToOcs(color))
+    color = color_utils::quantize_color_to_ocs(color);
 
   m_fgColor.setColor(color);
   if (!m_fromPalView)
     onColorButtonChange(color);
 }
 
-void ColorBar::setBgColor(const app::Color& color)
+void ColorBar::setBgColor(const app::Color& _color)
 {
   if (m_fromBgButton)
     return;
+
+  app::Color color = _color;
+  if (color_utils::is_ocs_mode() && canQuantizeToOcs(color))
+    color = color_utils::quantize_color_to_ocs(color);
 
   m_bgColor.setColor(color);
   if (!m_fromPalView)
@@ -1419,14 +1445,21 @@ void ColorBar::onColorButtonChange(const app::Color& color)
     }
   }
 
+  // In OCS mode, if this change comes from a pick in the color
+  // selector, feed the selector the original unsnapped color so its
+  // hue-based gradient doesn't jump around while picking.
+  const app::Color& selColor = (m_fromColorSelector && color_utils::is_ocs_mode() ?
+                                  m_colorSelectorColor :
+                                  color);
+
   if (m_tintShadeTone && m_tintShadeTone->isVisible())
-    m_tintShadeTone->selectColor(color);
+    m_tintShadeTone->selectColor(selColor);
 
   if (m_spectrum && m_spectrum->isVisible())
-    m_spectrum->selectColor(color);
+    m_spectrum->selectColor(selColor);
 
   if (m_wheel && m_wheel->isVisible())
-    m_wheel->selectColor(color);
+    m_wheel->selectColor(selColor);
 }
 
 void ColorBar::onFgTileButtonChange(doc::tile_t tile)
@@ -1453,6 +1486,11 @@ void ColorBar::onPickSpectrum(const app::Color& color, ui::MouseButton button)
 
   if (button == kButtonNone)
     button = m_lastButton;
+
+  // Remember the original (unsnapped) color picked in the selector so
+  // onColorButtonChange() can keep the selector stable in OCS mode.
+  base::ScopedValue fromSel(m_fromColorSelector, true);
+  m_colorSelectorColor = color;
 
   if (button == kButtonRight)
     setBgColor(color);

@@ -285,6 +285,7 @@
       <option id="entries_separator" type="bool" default="true" />
       <option id="show_color_and_tiles" type="bool" default="true" />
       <option id="default_tileset_mode" type="app::TilesetMode" default="app::TilesetMode::Auto" />
+      <option id="amiga_ocs_colors" type="bool" default="false" />
     </section>
     <section id="updater">
       <option id="inits" type="int" default="0" />

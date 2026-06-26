@@ -248,6 +248,17 @@ ColorSelector::ColorSelector()
   painter.addRef();
 
   m_appConn = App::instance()->ColorSpaceChange.connect(&ColorSelector::updateColorSpace, this);
+
+  // Repaint the selector when the Amiga OCS mode is toggled so the
+  // gradient switches between full color and 12-bit quantized.
+  m_ocsConn = Preferences::instance().colorBar.amigaOcsColors.AfterChange.connect([this] {
+    m_paintFlags |= AllAreasFlag;
+#if SK_ENABLE_SKSL
+    m_mainEffect.reset();
+    m_bottomEffect.reset();
+#endif
+    invalidate();
+  });
 }
 
 ColorSelector::~ColorSelector()
@@ -645,6 +656,12 @@ half4 main(vec2 fragcoord) {
 bool ColorSelector::buildEffects()
 {
   if (!Preferences::instance().experimental.useShadersForColorSelectors())
+    return false;
+
+  // In Amiga OCS 12-bit mode we use the CPU painting path so each
+  // pixel of the gradient can be snapped to the 4-bit-per-channel
+  // color space.
+  if (color_utils::is_ocs_mode())
     return false;
 
   if (!m_mainEffect) {

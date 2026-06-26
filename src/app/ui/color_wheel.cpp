@@ -416,6 +416,8 @@ void ColorWheel::onPaintSurfaceInBgThread(os::Surface* s,
         if (appColor.getType() != app::Color::MaskType) {
           appColor.setAlpha(255);
           color = color_utils::color_for_ui(appColor);
+          if (color_utils::is_ocs_mode())
+            color = color_utils::snap_gfx_to_ocs(color);
         }
         else {
           color = m_bgColor;
@@ -434,8 +436,11 @@ void ColorWheel::onPaintSurfaceInBgThread(os::Surface* s,
     double sat = m_color.getHsvSaturation();
     os::Paint paint;
     for (int x = 0; x < bottom.w && !stop; ++x) {
-      paint.color(
-        color_utils::color_for_ui(app::Color::fromHsv(hue, sat, double(x) / double(bottom.w))));
+      gfx::Color color =
+        color_utils::color_for_ui(app::Color::fromHsv(hue, sat, double(x) / double(bottom.w)));
+      if (color_utils::is_ocs_mode())
+        color = color_utils::snap_gfx_to_ocs(color);
+      paint.color(color);
 
       s->drawRect(gfx::Rect(bottom.x + x, bottom.y, 1, bottom.h), paint);
     }

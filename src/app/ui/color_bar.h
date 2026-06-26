@@ -263,6 +263,13 @@ private:
   bool m_fromFgButton;
   bool m_fromBgButton;
 
+  // In Amiga OCS mode: when a pick comes from the color selector, we
+  // echo back the original (unsnapped) color to the selector so its
+  // hue-based gradient doesn't jump, while the stored FG/BG color is
+  // still snapped to the 12-bit color space.
+  bool m_fromColorSelector = false;
+  app::Color m_colorSelectorColor;
+
   std::unique_ptr<doc::Palette> m_oldPalette;
   std::unique_ptr<doc::Tileset> m_oldTileset;
   Doc* m_lastDocument;

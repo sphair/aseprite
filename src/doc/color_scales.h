@@ -19,6 +19,12 @@ constexpr inline int scale_3bits_to_8bits(const int v)
   return (v << 5) | (v << 2) | (v >> 1);
 }
 
+constexpr inline int scale_4bits_to_8bits(const int v)
+{
+  ASSERT(v >= 0 && v < 16);
+  return (v << 4) | v;
+}
+
 constexpr inline int scale_5bits_to_8bits(const int v)
 {
   ASSERT(v >= 0 && v < 32);

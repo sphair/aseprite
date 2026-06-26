@@ -137,6 +137,7 @@ private:
   ui::Timer m_timer;
 
   obs::scoped_connection m_appConn;
+  obs::scoped_connection m_ocsConn;
 
 #if SK_ENABLE_SKSL
   // Shaders

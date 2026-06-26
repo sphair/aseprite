@@ -12,12 +12,16 @@
 #include "app/color.h"
 #include "app/color_utils.h"
 #include "app/modules/palettes.h"
+#include "app/pref/preferences.h"
+#include "doc/color_scales.h"
 #include "doc/image.h"
 #include "doc/layer.h"
 #include "doc/palette.h"
 #include "doc/sprite.h"
 #include "gfx/hsv.h"
 #include "gfx/rgb.h"
+
+#include <algorithm>
 
 namespace app {
 
@@ -165,6 +169,36 @@ doc::color_t color_utils::color_for_target(const app::Color& color, const ColorT
   }
 
   return c;
+}
+
+bool color_utils::is_ocs_mode()
+{
+  return Preferences::instance().colorBar.amigaOcsColors();
+}
+
+// Snaps an 8-bit channel value to the nearest Amiga OCS 4-bit value
+// expanded back to 8 bits (i.e. a multiple of 17: 0, 17, 34, ..., 255).
+int color_utils::snap_8bit_to_ocs(int v)
+{
+  v = std::clamp(v, 0, 255);
+  const int n = (v * 15 + 127) / 255; // Round 8-bit -> 4-bit
+  return doc::scale_4bits_to_8bits(n); // Expand 4-bit -> 8-bit
+}
+
+app::Color color_utils::quantize_color_to_ocs(const app::Color& color)
+{
+  return app::Color::fromRgb(snap_8bit_to_ocs(color.getRed()),
+                             snap_8bit_to_ocs(color.getGreen()),
+                             snap_8bit_to_ocs(color.getBlue()),
+                             color.getAlpha());
+}
+
+gfx::Color color_utils::snap_gfx_to_ocs(gfx::Color color)
+{
+  return gfx::rgba(snap_8bit_to_ocs(gfx::getr(color)),
+                   snap_8bit_to_ocs(gfx::getg(color)),
+                   snap_8bit_to_ocs(gfx::getb(color)),
+                   gfx::geta(color));
 }
 
 } // namespace app

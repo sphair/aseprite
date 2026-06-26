@@ -164,6 +164,16 @@ public:
   {
     doc::color_t palColor = (palIdx < palette()->size() ? palette()->getEntry(palIdx) :
                                                           rgba(0, 0, 0, 255));
+
+    // In Amiga OCS 12-bit mode, display every entry snapped to the
+    // nearest 4-bit-per-channel color (the stored entry is not changed).
+    if (color_utils::is_ocs_mode()) {
+      palColor = rgba(color_utils::snap_8bit_to_ocs(rgba_getr(palColor)),
+                      color_utils::snap_8bit_to_ocs(rgba_getg(palColor)),
+                      color_utils::snap_8bit_to_ocs(rgba_getb(palColor)),
+                      rgba_geta(palColor));
+    }
+
     app::Color appColor = app::Color::fromRgb(rgba_getr(palColor),
                                               rgba_getg(palColor),
                                               rgba_getb(palColor),

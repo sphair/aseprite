@@ -32,6 +32,12 @@ doc::color_t color_for_layer(const app::Color& color, doc::Layer* layer);
 doc::color_t color_for_target_mask(const app::Color& color, const ColorTarget& colorTarget);
 doc::color_t color_for_target(const app::Color& color, const ColorTarget& colorTarget);
 
+// Amiga OCS 12-bit color helpers (4 bits per R/G/B channel).
+bool is_ocs_mode();
+int snap_8bit_to_ocs(int v);
+app::Color quantize_color_to_ocs(const app::Color& color);
+gfx::Color snap_gfx_to_ocs(gfx::Color color);
+
 }} // namespace app::color_utils
 
 #endif

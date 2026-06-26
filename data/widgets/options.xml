@@ -235,6 +235,11 @@
               <listitem text="@.percentage" />
             </combobox>
           </grid>
+
+          <separator text="@.amiga" horizontal="true" />
+          <check text="@.amiga_ocs_colors"
+                 id="amiga_ocs_colors"
+                 pref="color_bar.amiga_ocs_colors" />
         </vbox>
 
         <!-- Editor -->

@@ -20,6 +20,7 @@
 #include "app/ui/skin/skin_slider_property.h"
 #include "app/ui/skin/skin_theme.h"
 #include "base/scoped_value.h"
+#include "doc/color_scales.h"
 #include "gfx/hsl.h"
 #include "gfx/rgb.h"
 #include "ui/box.h"
@@ -39,6 +40,29 @@ namespace app {
 using namespace app::skin;
 using namespace gfx;
 using namespace ui;
+
+namespace {
+
+// Maximum value for an RGB absolute slider: 15 in Amiga OCS 12-bit
+// mode (4 bits per channel), 255 otherwise.
+int ocs_rgb_slider_max()
+{
+  return color_utils::is_ocs_mode() ? 15 : 255;
+}
+
+// Convert an RGB absolute slider value to an 8-bit channel value.
+int ocs_slider_to_channel(int v)
+{
+  return color_utils::is_ocs_mode() ? doc::scale_4bits_to_8bits(v) : v;
+}
+
+// Convert an 8-bit channel value to an RGB absolute slider value.
+int ocs_channel_to_slider(int c)
+{
+  return color_utils::is_ocs_mode() ? (c * 15 + 127) / 255 : c;
+}
+
+} // anonymous namespace
 
 namespace {
 
@@ -243,9 +267,10 @@ ColorSliders::ColorSliders()
   // Same order as in Channel enum
   static_assert(Channel::Red == (Channel)0, "");
   static_assert(Channel::Alpha == (Channel)10, "");
-  addSlider(Channel::Red, "R", 0, 255, -100, 100);
-  addSlider(Channel::Green, "G", 0, 255, -100, 100);
-  addSlider(Channel::Blue, "B", 0, 255, -100, 100);
+  const int rgbMax = ocs_rgb_slider_max();
+  addSlider(Channel::Red, "R", 0, rgbMax, -100, 100);
+  addSlider(Channel::Green, "G", 0, rgbMax, -100, 100);
+  addSlider(Channel::Blue, "B", 0, rgbMax, -100, 100);
   addSlider(Channel::HsvHue, "H", 0, 360, -180, 180);
   addSlider(Channel::HsvSaturation, "S", 0, 100, -100, 100);
   addSlider(Channel::HsvValue, "V", 0, 100, -100, 100);
@@ -510,9 +535,18 @@ void ColorSliders::updateSliderBgColor(Slider* slider, const app::Color& color)
 
 void ColorSliders::onSetColor(const app::Color& color)
 {
-  setAbsSliderValue(Channel::Red, color.getRed());
-  setAbsSliderValue(Channel::Green, color.getGreen());
-  setAbsSliderValue(Channel::Blue, color.getBlue());
+  // Keep RGB slider ranges in sync with the current OCS mode (0-15 in
+  // Amiga OCS 12-bit mode, 0-255 otherwise).
+  const int rgbMax = ocs_rgb_slider_max();
+  if (m_items[Channel::Red].absSlider->getMaxValue() != rgbMax) {
+    m_items[Channel::Red].absSlider->setRange(0, rgbMax);
+    m_items[Channel::Green].absSlider->setRange(0, rgbMax);
+    m_items[Channel::Blue].absSlider->setRange(0, rgbMax);
+  }
+
+  setAbsSliderValue(Channel::Red, ocs_channel_to_slider(color.getRed()));
+  setAbsSliderValue(Channel::Green, ocs_channel_to_slider(color.getGreen()));
+  setAbsSliderValue(Channel::Blue, ocs_channel_to_slider(color.getBlue()));
   setAbsSliderValue(Channel::HsvHue, int(color.getHsvHue() + 0.5));
   setAbsSliderValue(Channel::HsvSaturation, int(color.getHsvSaturation() * 100.0 + 0.5));
   setAbsSliderValue(Channel::HsvValue, int(color.getHsvValue() * 100.0 + 0.5));
@@ -530,9 +564,9 @@ app::Color ColorSliders::getColorFromSliders(const Channel channel) const
     case Channel::Red:
     case Channel::Green:
     case Channel::Blue:
-      return app::Color::fromRgb(getAbsSliderValue(Channel::Red),
-                                 getAbsSliderValue(Channel::Green),
-                                 getAbsSliderValue(Channel::Blue),
+      return app::Color::fromRgb(ocs_slider_to_channel(getAbsSliderValue(Channel::Red)),
+                                 ocs_slider_to_channel(getAbsSliderValue(Channel::Green)),
+                                 ocs_slider_to_channel(getAbsSliderValue(Channel::Blue)),
                                  getAbsSliderValue(Channel::Alpha));
     case Channel::HsvHue:
     case Channel::HsvSaturation:

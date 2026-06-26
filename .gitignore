@@ -18,3 +18,5 @@ build
 .build
 .deps
 CMakeSettings.json
+builds
+deps

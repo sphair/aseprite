@@ -165,6 +165,8 @@ void ColorTintShadeTone::onPaintSurfaceInBgThread(os::Surface* s,
 
         gfx::Color color = color_utils::color_for_ui(
           app::Color::fromHsv(hue, std::clamp(sat, 0.0, 1.0), std::clamp(val, 0.0, 1.0)));
+        if (color_utils::is_ocs_mode())
+          color = color_utils::snap_gfx_to_ocs(color);
 
         s->putPixel(color, main.x + x, main.y + y);
       }
@@ -188,7 +190,10 @@ void ColorTintShadeTone::onPaintSurfaceInBgThread(os::Surface* s,
     }
 
     for (int x = 0; x < bottom.w && !stop; ++x) {
-      paint.color(color_utils::color_for_ui(app::Color::fromHsv((360.0 * x / bottom.w), sat, val)));
+      gfx::Color color = color_utils::color_for_ui(app::Color::fromHsv((360.0 * x / bottom.w), sat, val));
+      if (color_utils::is_ocs_mode())
+        color = color_utils::snap_gfx_to_ocs(color);
+      paint.color(color);
 
       s->drawRect(gfx::Rect(bottom.x + x, bottom.y, 1, bottom.h), paint);
     }
